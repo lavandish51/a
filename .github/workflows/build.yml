@@ -23,11 +23,27 @@ jobs:
         with:
           gradle-version: '9.7.0'
 
+      - name: Find project
+        run: |
+          if [ -z "$(find . -name settings.gradle)" ]; then
+            for z in *.zip; do
+              if [ -f "$z" ]; then unzip -o "$z"; fi
+            done
+          fi
+          f=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then
+            echo "::error::settings.gradle not found, upload the project files"
+            ls -R
+            exit 1
+          fi
+          echo "DIR=$(dirname "$f")" >> "$GITHUB_ENV"
+
       - name: Build
+        working-directory: ${{ env.DIR }}
         run: gradle build --stacktrace
 
       - uses: actions/upload-artifact@v6
         with:
           name: strafe45-mod
-          path: build/libs/*.jar
+          path: ${{ env.DIR }}/build/libs/*.jar
           if-no-files-found: error
